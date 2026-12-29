@@ -3,18 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script>
-      (() => {
-        try {
-          const savedTheme = localStorage.getItem('seraj-portfolio-theme');
-          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          const isDark = savedTheme ? savedTheme === 'dark' : prefersDark;
-          document.documentElement.classList.toggle('dark', isDark);
-        } catch {
-          document.documentElement.classList.toggle('dark', window.matchMedia('(prefers-color-scheme: dark)').matches);
-        }
-      })();
-    </script>
     <title>Mohammad Seraj | AI/ML Engineer & Agentic AI</title>
     <meta
       name="description"
@@ -25,7 +13,8 @@
       content="Mohammad Seraj, Seraj Ansari, AI/ML Engineer, MGT, Generative AI, LLM, Agentic AI, LangGraph, CrewAI, RAG, PGVector, BioBERT, IIIT Delhi, PyTorch, Quantum ML"
     />
     <meta name="author" content="Mohammad Seraj" />
-    <link rel="icon" type="image/png" href="/Mohammad_Seraj.png" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="theme-color" content="#d4dbdd" />
     <link rel="canonical" href="https://mohammadserajansari.github.io" />
 
     <!-- Open Graph / LinkedIn / Facebook -->
@@ -47,10 +36,9 @@
     />
     <meta name="twitter:image" content="https://mohammadserajansari.github.io/Mohammad_Seraj.png" />
 
-    <!-- Fonts -->
   </head>
 
-  <body class="bg-background text-foreground antialiased overflow-x-hidden">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
