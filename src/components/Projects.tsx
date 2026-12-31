@@ -1,126 +1,79 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
-import { projects } from '@/data/portfolio';
-import { prefersStill, useScrollProgress } from '@/hooks/use-scroll-progress';
-import { useLiquidGlass } from '@/hooks/use-liquid-glass';
-import type { Hall } from '@/scene/Hall';
+import { useEffect } from 'react';
+import { FIELDS, LINKS, PROJECTS, type Project } from '@/data/portfolio';
+import { BrainExplorer } from './Brain';
+import { Visual } from './Visual';
 
-const last = projects.length - 1;
+const DRAWN: Record<string, string> = {
+  dealership: 'Speech passing through a ring of agents and coming out as a spoken reply',
+  quantum: 'A molecule whose atoms pass messages along their bonds',
+  recruitment: 'Patient records passing three code checks, ICD-10, CPT and LOINC, with the matches marked',
+  researcher: 'Six agents, from Plan to Report, handing work to one another',
+  eccn: 'A product description narrowed through categories and candidates to one code',
+  docqa: 'Vector and BM25 rankings merging into one ranking',
+  biobert: 'A grid of 4-bit weights with two rows of trained adapters',
+  slides: 'Six slide layouts being tried one after another',
+  evaluation: 'A chat conversation with each reply being checked',
+  paraphrase: 'The words of one sentence reordered by T5 and by GPT-2',
+};
+
+function Details({ project: p }: { project: Project }) {
+  return (
+    <>
+      <p className="tagline">{p.tagline}</p>
+      <p>{p.text}</p>
+      <p className="result">{p.result}</p>
+      <p className="stack"><span className="sr-only">Technologies: </span>{p.stack.join(', ')}</p>
+      <p>
+        <a className="more" href={p.repo ?? LINKS.github} target="_blank" rel="noopener noreferrer">
+          {p.repo ? 'View the code' : 'GitHub profile'}<span className="sr-only"> for {p.title}, opens in a new tab</span>
+        </a>
+      </p>
+    </>
+  );
+}
 
 export function Projects() {
-  const section = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const hall = useRef<Hall>();
-  const progress = useRef(0);
-  const caption = useLiquidGlass<HTMLDivElement>(26, 70);
-  const [index, setIndex] = useState(0);
-  const [failed, setFailed] = useState(false);
-  const project = projects[index];
-
-  useScrollProgress(section, (value) => {
-    progress.current = value * last;
-    if (hall.current) hall.current.progress = progress.current;
-    setIndex(Math.round(progress.current));
-  });
-
-  // The hall loads when the visitor is about a screen and a half away.
+  // A link to a folded project, from the Kernel or from outside, opens it.
   useEffect(() => {
-    let cancelled = false;
-    const near = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        near.disconnect();
-        Promise.all([import('@/scene/Hall'), document.fonts.load('620 expanded 60px "Archivo Variable"')])
-          .then(([{ Hall }]) => {
-            if (cancelled) return;
-            hall.current = new Hall(canvas.current!, projects, prefersStill());
-            hall.current.progress = progress.current;
-          })
-          .catch((error) => {
-            console.warn('3D hall unavailable:', error);
-            setFailed(true);
-          });
-      },
-      { rootMargin: '150% 0px' },
-    );
-    near.observe(section.current!);
-    return () => {
-      cancelled = true;
-      near.disconnect();
-      hall.current?.dispose();
-      hall.current = undefined;
+    const open = () => {
+      const target = location.hash && document.getElementById(location.hash.slice(1));
+      if (target instanceof HTMLDetailsElement) target.open = true;
     };
+    open();
+    addEventListener('hashchange', open);
+    return () => removeEventListener('hashchange', open);
   }, []);
 
-  const walkTo = (target: number) => {
-    const el = section.current!;
-    const top = el.getBoundingClientRect().top + window.scrollY;
-    const travel = el.offsetHeight - window.innerHeight;
-    window.scrollTo({ top: top + (target / last) * travel, behavior: prefersStill() ? 'auto' : 'smooth' });
-  };
-
-  const onCanvasClick = (event: MouseEvent) => {
-    const hit = hall.current?.pick(event) ?? -1;
-    if (hit < 0) return;
-    if (hit !== index) walkTo(hit);
-    else if (projects[hit].repo) window.open(projects[hit].repo, '_blank', 'noopener,noreferrer');
-  };
-
   return (
-    <section id="projects">
-      <h2 className="sr-only">Projects</h2>
-
-      {!failed && (
-        <div ref={section} className="hall" style={{ height: `${100 + last * 60}vh` }}>
-          <div className="hall-stage">
-            <canvas ref={canvas} aria-hidden="true" onClick={onCanvasClick} />
-            <div ref={caption} className="caption glass on-night">
-              <div key={index} className="caption-body">
-                <p className="muted">
-                  {project.area}, {index + 1} of {projects.length}
-                </p>
-                <h3>{project.title}</h3>
-                <p>{project.description}</p>
-                <p className="muted">{project.stack.join(', ')}</p>
-              </div>
-              <div className="caption-foot">
-                <button type="button" aria-label="Previous project" disabled={index === 0} onClick={() => walkTo(index - 1)}>
-                  <ArrowLeft size={18} aria-hidden="true" />
-                </button>
-                <button type="button" aria-label="Next project" disabled={index === last} onClick={() => walkTo(index + 1)}>
-                  <ArrowRight size={18} aria-hidden="true" />
-                </button>
-                {project.repo && (
-                  <a className="text-link" href={project.repo} target="_blank" rel="noopener noreferrer">
-                    View code <ArrowUpRight size={18} aria-hidden="true" />
-                  </a>
-                )}
-              </div>
-            </div>
-            <a className="hall-skip" href="#project-list">
-              View as a list
-            </a>
+    <section id="projects" className="projects">
+      <header className="lead">
+        <h2 className="rise">Featured AI Projects</h2>
+        <p>From multi-agent voice systems to quantum-inspired deep learning.</p>
+      </header>
+      {PROJECTS.filter((p) => p.featured).map((p) => (
+        <article className={p.id === 'mri' ? 'case volume' : 'case'} key={p.id} id={`project-${p.id}`}>
+          {p.id !== 'mri' && <div className="case-view"><Visual name={p.id} label={DRAWN[p.id]} /></div>}
+          <div className="case-text">
+            <p className="soft">{FIELDS[p.field]}</p>
+            <h3>{p.title}</h3>
+            <Details project={p} />
           </div>
-        </div>
-      )}
-
-      <div id="project-list" className="section">
-        <h2 className="section-title">All projects</h2>
-        <ul className="project-list">
-          {projects.map((item) => (
-            <li key={item.title}>
-              <h3>{item.title}</h3>
-              <p>{item.description}</p>
-              {item.repo ? (
-                <a className="text-link" href={item.repo} target="_blank" rel="noopener noreferrer" aria-label={`View code for ${item.title}`}>
-                  Code <ArrowUpRight size={18} aria-hidden="true" />
-                </a>
-              ) : (
-                <span className="muted">No public code</span>
-              )}
-            </li>
-          ))}
-        </ul>
+          {p.id === 'mri' && <BrainExplorer />}
+        </article>
+      ))}
+      <div className="folded">
+        {PROJECTS.filter((p) => !p.featured).map((p) => (
+          <details key={p.id} id={`project-${p.id}`}>
+            <summary>
+              <h3>{p.title}</h3>
+              <span className="soft">{FIELDS[p.field]}</span>
+            </summary>
+            <div>
+              <Visual name={p.id} label={DRAWN[p.id]} />
+              <div className="case-text"><Details project={p} /></div>
+            </div>
+          </details>
+        ))}
       </div>
     </section>
   );

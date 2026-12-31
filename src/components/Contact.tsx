@@ -1,37 +1,41 @@
-import React, { useState, useMemo } from 'react';
-import { useLiquidGlass } from '@/hooks/use-liquid-glass';
+import React, { useState } from 'react';
+import { Check, Copy } from 'lucide-react';
+import { CONTACT } from '@/data/portfolio';
 
 const contactInfo = [
   {
     label: 'Email',
     value: 'mail.serajansari@gmail.com',
     href: 'mailto:mail.serajansari@gmail.com',
-    copyable: true,
+    copy: 'email',
   },
   {
     label: 'Phone',
     value: '+91- 9628104350',
     href: 'tel:+919628104350',
-    copyable: true,
+    copy: 'phone number',
   },
   {
     label: 'LinkedIn',
     value: 'linkedin.com/in/ansariserajmd',
     href: 'https://www.linkedin.com/in/ansariserajmd/',
-    copyable: false,
   },
   {
     label: 'GitHub',
     value: 'github.com/mohammadserajansari',
     href: 'https://github.com/mohammadserajansari',
-    copyable: false,
   },
   {
     label: 'Based in',
     value: 'Varanasi, Uttar Pradesh, India',
-    copyable: false,
   },
 ];
+
+const FAILED: Record<string, string> = {
+  limit: 'Many messages have arrived in a short time, so yours was not sent. Please try again in an hour, or email me directly.',
+  invalid: 'Your message was not accepted. Please check your name, email address and message, then try again.',
+};
+const NOT_SENT = 'Your message could not be sent. Nothing you wrote is lost: please try again, or email me directly.';
 
 export function Contact() {
   const [formData, setFormData] = useState({
@@ -40,33 +44,18 @@ export function Contact() {
     subject: '',
     message: '',
   });
-  const [copiedItem, setCopiedItem] = useState<string | null>(null);
+  const [copied, setCopied] = useState('');
   const [isSending, setIsSending] = useState(false);
-  const [notice, setNotice] = useState('');
-  const glass = useLiquidGlass<HTMLFormElement>(28, 70);
+  const [notice, setNotice] = useState<{ ok: boolean; text: string }>();
 
-  // Detect email provider from entered email
-  const detectedProvider = useMemo(() => {
-    const email = formData.email.trim().toLowerCase();
-    if (email.includes('@gmail') || email.includes('@googlemail')) {
-      return 'gmail';
+  const handleCopy = async (text: string, what: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      return; // no permission: the icon stays as it is, and the text can still be selected
     }
-    if (
-      email.includes('@outlook') ||
-      email.includes('@hotmail') ||
-      email.includes('@live') ||
-      email.includes('@msn') ||
-      email.includes('@microsoft')
-    ) {
-      return 'microsoft';
-    }
-    return 'other';
-  }, [formData.email]);
-
-  const handleCopy = (text: string, label: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedItem(label);
-    setTimeout(() => setCopiedItem(null), 2000);
+    setCopied(what);
+    setTimeout(() => setCopied(''), 2000);
   };
 
   const getEncodedData = () => {
@@ -94,61 +83,28 @@ export function Contact() {
     window.open(outlookUrl, '_blank', 'noopener,noreferrer');
   };
 
-  // Open in Default Mail Client
-  const openMailto = () => {
-    const { encodedSubject, encodedBody } = getEncodedData();
-    window.location.href = `mailto:mail.serajansari@gmail.com?subject=${encodedSubject}&body=${encodedBody}`;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSending) return;
+    const website = new FormData(e.currentTarget).get('website');
     setIsSending(true);
-
+    setNotice(undefined);
     try {
-      // Direct Web Dispatch using Web3Forms endpoint
-      const response = await fetch('https://api.web3forms.com/submit', {
+      // Sent as plain text: Apps Script cannot answer the permission request a browser makes before sending JSON.
+      const response = await fetch(CONTACT.endpoint, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          access_key: 'b94e33b0-58c9-4a94-87cf-4a37827e85c1', // Public web3forms dispatch key for static portfolio
-          name: formData.name,
-          email: formData.email,
-          subject: formData.subject || `Inquiry from ${formData.name}`,
-          message: formData.message,
-          to_email: 'mail.serajansari@gmail.com',
-          from_name: 'Mohammad Seraj Portfolio',
-        }),
+        body: JSON.stringify({ ...formData, website, elapsed: Math.round(performance.now()) }),
+        signal: AbortSignal.timeout(30_000),
       });
-
-      const resData = await response.json().catch(() => null);
-
-      if (response.ok && resData?.success) {
-        setNotice('Message sent. I’ll reply by email.');
+      const result = await response.json();
+      if (result.ok === true) {
+        setNotice({ ok: true, text: 'Transmission received. Thank you for reaching out. I\'ll get back to you as soon as possible.' });
         setFormData({ name: '', email: '', subject: '', message: '' });
       } else {
-        // Fallback: Smart provider trigger based on entered email
-        if (detectedProvider === 'gmail') {
-          openGmail();
-        } else if (detectedProvider === 'microsoft') {
-          openOutlook();
-        } else {
-          openMailto();
-        }
-        setNotice('Your mail app should open with the message filled in. Press send there.');
+        setNotice({ ok: false, text: FAILED[result.error] ?? NOT_SENT });
       }
     } catch {
-      // Offline / Network fallback
-      if (detectedProvider === 'gmail') {
-        openGmail();
-      } else if (detectedProvider === 'microsoft') {
-        openOutlook();
-      } else {
-        openMailto();
-      }
-      setNotice('Your mail app should open with the message filled in. Press send there.');
+      setNotice({ ok: false, text: NOT_SENT });
     } finally {
       setIsSending(false);
     }
@@ -156,13 +112,10 @@ export function Contact() {
 
   return (
     <section id="contact" className="contact">
-      <p className="contact-word" aria-hidden="true">
-        Hello
-      </p>
       <div className="contact-grid">
         <div className="contact-intro">
-          <h2>Have a problem worth automating? Tell me about it.</h2>
-          <p>I’m open to AI engineering roles, consulting on agents and retrieval, and research collaborations.</p>
+          <h2>{CONTACT.title}</h2>
+          <p>{CONTACT.text}</p>
           <dl>
             {contactInfo.map((item) => (
               <div key={item.label}>
@@ -179,25 +132,33 @@ export function Contact() {
                   ) : (
                     item.value
                   )}
-                  {item.copyable && (
-                    <button type="button" onClick={() => handleCopy(item.value, item.label)}>
-                      {copiedItem === item.label ? 'Copied' : 'Copy'}
-                      <span className="sr-only"> {item.label}</span>
+                  {item.copy && (
+                    <button
+                      type="button"
+                      className="copy"
+                      aria-label={copied === item.copy ? 'Copied' : `Copy ${item.copy}`}
+                      onClick={() => handleCopy(item.value, item.copy)}
+                    >
+                      {copied === item.copy ? <Check aria-hidden /> : <Copy aria-hidden />}
                     </button>
                   )}
                 </dd>
               </div>
             ))}
           </dl>
+          <p className="sr-only" role="status">{copied && `Copied ${copied}`}</p>
         </div>
 
-        <form ref={glass} className="glass" onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} aria-busy={isSending}>
+          {/* Left empty by people, filled in by simple bots. */}
+          <input className="trap" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
           <label>
             Name
             <input
               name="name"
               autoComplete="name"
               required
+              maxLength={100}
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             />
@@ -209,6 +170,7 @@ export function Contact() {
               type="email"
               autoComplete="email"
               required
+              maxLength={254}
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
             />
@@ -217,6 +179,7 @@ export function Contact() {
             Subject (optional)
             <input
               name="subject"
+              maxLength={150}
               value={formData.subject}
               onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
             />
@@ -227,15 +190,17 @@ export function Contact() {
               name="message"
               required
               rows={5}
+              maxLength={5000}
               value={formData.message}
               onChange={(e) => setFormData({ ...formData, message: e.target.value })}
             />
           </label>
           <button className="button" type="submit" disabled={isSending}>
-            {isSending ? 'Sending' : 'Send message'}
+            {isSending && <span className="spin" aria-hidden />}
+            {isSending ? 'Sending' : 'Send Transmission'}
           </button>
-          <p className="form-note" role="status">
-            {notice}
+          <p className={`form-note ${notice?.ok ? 'sent' : 'failed'}`} role="status">
+            {notice?.text}
           </p>
           <p className="form-alt">
             Prefer your own mail?{' '}
@@ -250,7 +215,8 @@ export function Contact() {
         </form>
       </div>
       <footer>
-        <span>Mohammad Seraj</span>
+        <p>Mohammad Seraj<br />Agentic AI • LLM Systems • Production Engineering</p>
+        <p>© 2026 Mohammad Seraj. Deployed on GitHub Pages.</p>
         <a href="#home">Back to top</a>
       </footer>
     </section>
