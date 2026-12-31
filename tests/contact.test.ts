@@ -50,7 +50,7 @@ function backend({ readsFormulas = false, mailFails = false, secret = 'secret' a
   const age = (hours: number) => rows!.slice(1).forEach((r) => { r[0].v = new Date(Number(r[0].v) - hours * 3600e3); });
   return { post, age, mails, logs, list: () => (rows ?? []).slice(1).map((r) => r.map((x) => x.v)) };
 }
-const good = { name: 'Ada', email: 'ada@example.com', subject: 'Hello', message: 'Line one\nLine two', website: '', elapsed: 9000, token: 'pass' };
+const good = { name: 'Ada', email: 'ada@example.com', subject: 'Hello', message: 'Line one\nLine two', elapsed: 9000, token: 'pass' };
 
 test('a message is recorded, newest first, and announced', () => {
   const b = backend();
@@ -61,10 +61,14 @@ test('a message is recorded, newest first, and announced', () => {
   assert.equal(b.mails[0].replyTo, 'ada@example.com');
 });
 
+test('extra fields a browser fills in do not block a real message', () => {
+  assert.deepEqual(backend().post({ ...good, website: 'https://example.com' }), { ok: true });
+});
+
 test('bad input is refused and leaves no trace', () => {
   const b = backend();
   const bad = [{ name: ' ' }, { message: '' }, { email: 'nope' }, { email: 'a@b.com,c@d.com' }, { email: 'a@b.com\nBcc: c@d.com' }, { name: 'x'.repeat(101) }, { message: 'x'.repeat(5001) },
-    { name: { a: 1 } }, { website: 'spam.example' }, { elapsed: 200 }, { elapsed: undefined }];
+    { name: { a: 1 } }, { elapsed: 200 }, { elapsed: undefined }];
   for (const change of bad) assert.deepEqual(b.post({ ...good, ...change }), { ok: false, error: 'invalid' }, JSON.stringify(change).slice(0, 60));
   for (const raw of ['', 'null', '{', '[]', 'x'.repeat(20001)]) assert.equal(b.post(raw).ok, false);
   assert.equal(b.list().length + b.mails.length, 0);
