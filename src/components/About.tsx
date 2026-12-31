@@ -1,118 +1,68 @@
-import React from 'react';
-import { Sparkles, Cpu, Database, Zap, Brain, Shield, Terminal as TermIcon } from 'lucide-react';
-import { AITerminal } from '@/components/AITerminal';
+import { useEffect, useRef, useState } from 'react';
+import portrait from '@/assets/portrait.webp';
+import { ABOUT } from '@/data/portfolio';
+import { told } from '@/scene/views';
 
-const metrics = [
-  { value: '1.5+ Yrs', label: 'Production AI / LLM Experience', icon: Zap },
-  { value: '< 30 Min', label: 'Clinical Match Time (from months)', icon: Brain },
-  { value: '~70%', label: 'Manual Review Effort Reduction', icon: Shield },
-  { value: '0.959 R²', label: 'State-of-the-Art Quantum GNN LogP', icon: Sparkles },
-  { value: '+64%', label: '3D MRI Diagnostic Accuracy Gain', icon: Cpu },
-];
-
-const pillars = [
-  {
-    icon: Cpu,
-    title: 'Agentic AI & Multi-Agent Swarms',
-    description:
-      'Designing autonomous multi-agent systems (CrewAI, LangGraph) with tool calling, memory management, and deterministic guardrails that eliminate hallucinations.',
-  },
-  {
-    icon: Database,
-    title: 'Enterprise RAG & Vector Intelligence',
-    description:
-      'Architecting production semantic retrieval pipelines with PGVector and Qdrant. Implementing end-to-end evaluation with RAGAS and LangSmith observability.',
-  },
-  {
-    icon: Brain,
-    title: 'Biomedical & Clinical NLP Systems',
-    description:
-      'Fine-tuning BioBERT and domain LLMs with PEFT/QLoRA (4-bit quantization). Engineering HIPAA-compliant microservices on AWS Bedrock (Claude 3.5 Sonnet) and Snowflake.',
-  },
-  {
-    icon: Sparkles,
-    title: 'Quantum-Physics ML & 3D Vision',
-    description:
-      'Combining quantum chemical descriptors with Graph Neural Networks for molecular solubility (JCTC manuscript under review) and volumetric 3D deep learning on MRI .nii files.',
-  },
-];
+const PATH = ['Biotechnology', 'Computational Biology', 'Artificial Intelligence', 'Enterprise AI Engineering'];
 
 export function About() {
+  const story = useRef<HTMLDivElement>(null), text = useRef<HTMLParagraphElement>(null);
+  const [reveal, setReveal] = useState<'' | 'on'>();
+
+  // The paragraph is lit, held and dimmed in a loop. Away from it the loop waits, and goes on from the same place.
+  useEffect(() => {
+    if (!('registerProperty' in CSS)) return; // an old browser cannot animate the light: plain text
+    const seen = new IntersectionObserver(([e]) => setReveal(e.isIntersecting ? 'on' : ''), { threshold: 0.2 });
+    seen.observe(text.current!);
+    return () => seen.disconnect();
+  }, []);
+
+  // --told runs from 0 to 1 while the scene is held on screen; the background follows the same number,
+  // so the path and the picture move as one.
+  useEffect(() => {
+    const el = story.current!, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) return;
+    const update = () => {
+      const r = el.getBoundingClientRect();
+      if (r.top > innerHeight || r.bottom < 0) return;
+      el.style.setProperty('--told', told(el).toFixed(3));
+    };
+    update();
+    addEventListener('scroll', update, { passive: true });
+    addEventListener('resize', update);
+    return () => { removeEventListener('scroll', update); removeEventListener('resize', update); };
+  }, []);
+
   return (
-    <section id="about" className="section-padding relative">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_hsl(187_86%_42%_/_0.04)_0%,_transparent_70%)] pointer-events-none" />
-
-      <div className="container-custom relative z-10 space-y-16">
-        <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-mono text-primary mb-4">
-            <TermIcon className="h-3.5 w-3.5" />
-            <span>DISPATCH // ARCHITECT PROFILE</span>
+    <section id="about" className="about" aria-label="Biography">
+      <div className="story" ref={story}>
+        <div className="shot">
+          <div className="portrait">
+            <img src={portrait} width="1254" height="1254" alt="Mohammad Seraj in a dark suit and tie" loading="lazy" />
           </div>
-
-          <h3 className="text-3xl sm:text-4xl md:text-5xl font-bold font-display mb-6">
-            Bridging Deep Research with{' '}
-            <span className="gradient-text">Enterprise Production AI</span>
-          </h3>
-
-          <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
-            Driven by a curiosity for how intelligence can solve complex problems, this journey spans the worlds of AI engineering, scientific research, and computational biology. An M.Tech from{' '}
-            <span className="text-foreground font-semibold">IIIT Delhi</span> laid the foundation for exploring problems at the intersection of biology, mathematics, and machine learning. Today, at{' '}
-            <span className="text-primary font-semibold">MGT</span>, that curiosity translates into building agentic AI systems, intelligent document-processing workflows, and scalable LLM applications. Beyond enterprise AI, research in computational drug discovery, graph neural networks, and biomedical deep learning reflects a broader ambition: to explore what AI can make possible, push beyond conventional approaches, and turn challenging ideas into meaningful solutions.
-          </p>
-        </div>
-
-        {/* Five key metrics */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-          {metrics.map((m) => (
-            <div
-              key={m.label}
-              className="glass-card metric-card p-4 rounded-xl text-center flex flex-col justify-center items-center group card-glow"
-            >
-              <div className="icon-tile metric-icon w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary mb-2 group-hover:scale-110 transition-transform">
-                <m.icon className="h-4 w-4" />
-              </div>
-              <div className="text-xl sm:text-2xl font-bold font-mono gradient-text mb-1">{m.value}</div>
-              <p className="text-[11px] font-mono text-muted-foreground leading-tight">
-                {m.label}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        {/* 4 Pillars Grid */}
-        <div className="grid md:grid-cols-2 gap-6">
-          {pillars.map((pillar) => (
-            <div
-              key={pillar.title}
-              className="glass-card p-6 rounded-2xl card-glow flex flex-col justify-between"
-            >
-              <div>
-                <div className="icon-tile w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary mb-5">
-                  <pillar.icon className="h-6 w-6" />
-                </div>
-                <h4 className="text-lg font-bold font-display text-foreground mb-2">
-                  {pillar.title}
-                </h4>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  {pillar.description}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Interactive Sci-Fi AI Command Terminal */}
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-6">
-            <span className="text-xs font-mono uppercase tracking-widest text-primary">
-              INTERACTIVE AI AGENT INTERFACE
-            </span>
-            <h4 className="text-2xl font-bold font-display mt-1">
-              Interrogate the Neural Kernel
-            </h4>
+          <div className="words">
+            <p ref={text}><span className={reveal === undefined ? undefined : `reveal ${reveal}`}>{ABOUT.story.join(' ')}</span></p>
+            <ol className="path" aria-label="Professional path">
+              {PATH.map((step, i) => <li key={step} style={{ '--i': i } as React.CSSProperties}>{step}</li>)}
+            </ol>
           </div>
-          <AITerminal />
         </div>
+      </div>
+      <dl className="metrics">
+        {ABOUT.metrics.map((m) => (
+          <div key={m.label} className="rise">
+            <dt>{m.label}</dt>
+            <dd>{m.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="pillars">
+        {ABOUT.pillars.map((p) => (
+          <article key={p.title}>
+            <h3>{p.title}</h3>
+            <p>{p.text}</p>
+          </article>
+        ))}
       </div>
     </section>
   );

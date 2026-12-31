@@ -1,0 +1,23 @@
+Credits and licences for third-party material on this site
+
+
+Brain in the MRI project and inside the robotic head
+  Original work, modelled for this site from formulas. No scan, template or third-party image was used.
+  It is a conceptual visualization. It is not data or a result from any project on this site.
+
+
+Shape of the robotic head
+  Based on the MakeHuman base mesh, released under CC0 1.0. https://github.com/makehumancommunity/makehuman
+
+
+Molecules, from the Protein Data Bank (files released under CC0 1.0). https://www.rcsb.org
+  DNA: atom positions from entry 1BNA, averaged and repeated as an ideal helix, with the strands drawn slimmer than in life.
+    Drew HR et al. Structure of a B-DNA dodecamer: conformation and dynamics. PNAS 1981; 78: 2179-2183.
+  The medicine in the biography: donepezil in human acetylcholinesterase, entry 4EY7.
+    Cheung J et al. Structures of human acetylcholinesterase in complex with pharmacologically important ligands.
+    J Med Chem 2012; 55: 10282-10286.
+  They are illustrations. They are not results from any project on this site.
+
+
+Fonts
+  Host Grotesk and Geist Mono, SIL Open Font License 1.1.
