@@ -90,7 +90,6 @@ export function Contact() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isSending) return;
-    const website = new FormData(e.currentTarget).get('website');
     setIsSending(true);
     setNotice(undefined);
     let failure = ROBOT;
@@ -100,7 +99,7 @@ export function Contact() {
       // Sent as plain text: Apps Script cannot answer the permission request a browser makes before sending JSON.
       const response = await fetch(CONTACT.endpoint, {
         method: 'POST',
-        body: JSON.stringify({ ...formData, website, token, elapsed: Math.round(performance.now()) }),
+        body: JSON.stringify({ ...formData, token, elapsed: Math.round(performance.now()) }),
         signal: AbortSignal.timeout(30_000),
       });
       const result = await response.json();
@@ -157,8 +156,6 @@ export function Contact() {
         </div>
 
         <form onSubmit={handleSubmit} aria-busy={isSending}>
-          {/* Left empty by people, filled in by simple bots. */}
-          <input className="trap" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
           <label>
             Name
             <input

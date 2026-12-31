@@ -55,8 +55,8 @@ function receive_(e) {
 
 /** The message with tidy fields, or null when anything about it is wrong. */
 function clean_(data) {
-  // A person never sees "website", and needs more than three seconds.
-  if (data.website || !(data.elapsed >= 3000)) return null;
+  // A person needs more than three seconds.
+  if (!(data.elapsed >= 3000)) return null;
   const out = {};
   for (const key in LONGEST) {
     const value = data[key] === undefined ? '' : data[key];
