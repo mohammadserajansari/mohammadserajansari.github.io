@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { CONTACT } from '@/data/portfolio';
+import { humanPass } from '@/lib/turnstile';
 
 const contactInfo = [
   {
@@ -31,7 +32,9 @@ const contactInfo = [
   },
 ];
 
+const ROBOT = 'The spam check could not finish, so your message was not sent. Please try again, or email me directly.';
 const FAILED: Record<string, string> = {
+  robot: ROBOT,
   limit: 'Many messages have arrived in a short time, so yours was not sent. Please try again in an hour, or email me directly.',
   invalid: 'Your message was not accepted. Please check your name, email address and message, then try again.',
 };
@@ -46,6 +49,7 @@ export function Contact() {
   });
   const [copied, setCopied] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const checkBox = useRef<HTMLDivElement>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string }>();
 
   const handleCopy = async (text: string, what: string) => {
@@ -89,11 +93,14 @@ export function Contact() {
     const website = new FormData(e.currentTarget).get('website');
     setIsSending(true);
     setNotice(undefined);
+    let failure = ROBOT;
     try {
+      const token = await humanPass(checkBox.current!);
+      failure = NOT_SENT;
       // Sent as plain text: Apps Script cannot answer the permission request a browser makes before sending JSON.
       const response = await fetch(CONTACT.endpoint, {
         method: 'POST',
-        body: JSON.stringify({ ...formData, website, elapsed: Math.round(performance.now()) }),
+        body: JSON.stringify({ ...formData, website, token, elapsed: Math.round(performance.now()) }),
         signal: AbortSignal.timeout(30_000),
       });
       const result = await response.json();
@@ -104,7 +111,7 @@ export function Contact() {
         setNotice({ ok: false, text: FAILED[result.error] ?? NOT_SENT });
       }
     } catch {
-      setNotice({ ok: false, text: NOT_SENT });
+      setNotice({ ok: false, text: failure });
     } finally {
       setIsSending(false);
     }
@@ -195,6 +202,7 @@ export function Contact() {
               onChange={(e) => setFormData({ ...formData, message: e.target.value })}
             />
           </label>
+          <div className="human-check" ref={checkBox} />
           <button className="button" type="submit" disabled={isSending}>
             {isSending && <span className="spin" aria-hidden />}
             {isSending ? 'Sending' : 'Send Transmission'}

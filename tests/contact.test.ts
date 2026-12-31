@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 
-function backend({ readsFormulas = false, mailFails = false } = {}) {
+function backend({ readsFormulas = false, mailFails = false, secret = 'secret' as string | null } = {}) {
   type Cell = { v: unknown; formula?: boolean };
   let rows: Cell[][] | undefined;
   const mails: { to: string; replyTo: string; subject: string; body: string }[] = [], logs: string[] = [];
@@ -34,11 +34,13 @@ function backend({ readsFormulas = false, mailFails = false } = {}) {
   };
   const rule = { requireValueInList: () => rule, build: () => ({}) };
   const context = vm.createContext({
-    Date, console: { error: (m: string) => logs.push(m) },
+    Date, console: { error: (m: string) => logs.push(m), warn: (m: string) => logs.push(m) },
     SpreadsheetApp: {
       getActiveSpreadsheet: () => ({ getSheetByName: () => (rows ? sheet : null), insertSheet: () => { rows = [blank()]; return sheet; } }),
       newDataValidation: () => rule, flush() {},
     },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => secret }) },
+    UrlFetchApp: { fetch: (_: string, o: { payload: { secret: string; response: string } }) => ({ getContentText: () => JSON.stringify({ success: o.payload.secret === secret && o.payload.response === 'pass' }) }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t: string) => ({ setMimeType: () => t }) },
     MailApp: { sendEmail: (m: (typeof mails)[0]) => { if (mailFails) throw new Error('quota'); mails.push(m); } },
@@ -48,7 +50,7 @@ function backend({ readsFormulas = false, mailFails = false } = {}) {
   const age = (hours: number) => rows!.slice(1).forEach((r) => { r[0].v = new Date(Number(r[0].v) - hours * 3600e3); });
   return { post, age, mails, logs, list: () => (rows ?? []).slice(1).map((r) => r.map((x) => x.v)) };
 }
-const good = { name: 'Ada', email: 'ada@example.com', subject: 'Hello', message: 'Line one\nLine two', website: '', elapsed: 9000 };
+const good = { name: 'Ada', email: 'ada@example.com', subject: 'Hello', message: 'Line one\nLine two', website: '', elapsed: 9000, token: 'pass' };
 
 test('a message is recorded, newest first, and announced', () => {
   const b = backend();
@@ -79,6 +81,15 @@ test('a formula or markup stays plain text; if a formula ever got through, the r
   const worst = backend({ readsFormulas: true });
   assert.deepEqual(worst.post(attack), { ok: false, error: 'failed' });
   assert.equal(worst.list().length + worst.mails.length, 0);
+});
+
+test('without a passed spam check nothing is recorded', () => {
+  const b = backend();
+  for (const token of ['forged', '', undefined, 7, 'x'.repeat(2049)]) assert.deepEqual(b.post({ ...good, token }), { ok: false, error: 'robot' });
+  assert.equal(b.list().length + b.mails.length, 0);
+  const unset = backend({ secret: null });
+  assert.deepEqual(unset.post(good), { ok: false, error: 'failed' });
+  assert.equal(unset.list().length, 0);
 });
 
 test('the same message twice is one row', () => {

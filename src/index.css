@@ -362,7 +362,7 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 5px; 
 .form-note { padding: 12px 14px; border: 1px solid; border-radius: 10px; line-height: 1.5; }
 .form-note.sent { border-color: color-mix(in srgb, var(--mint) 45%, transparent); }
 .form-note.failed { border-color: color-mix(in srgb, #f5b86b 55%, transparent); }
-.form-note:empty { display: none; }
+.form-note:empty, .human-check:empty { display: none; }
 .spin { display: inline-block; width: 15px; height: 15px; margin-right: 10px; border: 2px solid; border-right-color: transparent; border-radius: 50%; vertical-align: -2px; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(1turn); } }
 .form-alt { color: var(--soft); font-size: 16px; }

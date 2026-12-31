@@ -435,4 +435,6 @@ export const CONTACT = {
   location: 'Varanasi, Uttar Pradesh, India',
   // The web app address from contact-backend/Code.gs. It is public by design; the spreadsheet behind it is not.
   endpoint: 'https://script.google.com/macros/s/AKfycbwI4xxwsGcDShTHSmGj7Qykff4F_WQo2fSb5gxykWLUwJW3tO5qo7Ykb-PpqdNXmqu96Q/exec',
+  // Cloudflare Turnstile's site key, also public. Its secret key belongs only in the script's properties.
+  turnstileKey: '0x4AAAAAAHK6I3grQBuvFRYO',
 };

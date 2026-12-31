@@ -15,6 +15,7 @@ const PER_HOUR = 20, PER_DAY = 60, PER_SENDER = 3; // per sender: in one hour
 /** Run this once in the editor: it asks for permission and prepares the tab. */
 function setUp() {
   tab_();
+  human_('setup'); // the log should say invalid-input-response: Cloudflare knows the key and refuses this made-up pass
 }
 
 function doPost(e) {
@@ -35,6 +36,7 @@ function receive_(e) {
   try { data = JSON.parse(body); } catch (_) { return 'invalid'; }
   const message = data && clean_(data);
   if (!message) return 'invalid';
+  if (!human_(data.token)) return 'robot';
 
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return 'busy';
@@ -65,6 +67,17 @@ function clean_(data) {
   }
   if (!out.name || !out.message || !/^[^\s@,;:<>"()]+@[^\s@,;:<>"()]+\.[^\s@,;:<>"().]{2,}$/.test(out.email)) return null;
   return out;
+}
+
+/** Asks Cloudflare whether the visitor passed the spam check. The secret key is in Project Settings > Script properties. */
+function human_(token) {
+  if (typeof token !== 'string' || !token || token.length > 2048) return false;
+  const secret = PropertiesService.getScriptProperties().getProperty('TURNSTILE_SECRET');
+  if (!secret) throw new Error('TURNSTILE_SECRET is not set.');
+  const answer = UrlFetchApp.fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'post', payload: { secret, response: token } });
+  const verdict = JSON.parse(answer.getContentText());
+  if (verdict.success !== true) console.warn('Spam check: ' + verdict['error-codes']);
+  return verdict.success === true;
 }
 
 /** Google does not tell a script who is calling, so the limits count what has already arrived. */

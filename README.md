@@ -48,10 +48,12 @@ Messages go to `contact-backend/Code.gs`, a script that lives inside a private G
 Setup, once:
 
 1. Open the sheet, then **Extensions > Apps Script**. Replace the code there with `contact-backend/Code.gs` and save.
-2. Choose `setUp` next to **Run**, run it, and allow access. A `Messages` tab appears.
-3. **Deploy > New deployment > Web app**. Execute as: **Me**. Who has access: **Anyone**. This opens the form's address, not the sheet.
-4. Copy the address that ends in `/exec` into `CONTACT.endpoint` in `src/data/portfolio.ts`.
+2. In Cloudflare, add a Turnstile widget for the site's domain. Put its site key into `CONTACT.turnstileKey` in `src/data/portfolio.ts`.
+3. In Apps Script, open **Project Settings > Script properties** and add `TURNSTILE_SECRET` with the widget's secret key. Never put the secret key in this repository.
+4. Choose `setUp` next to **Run**, run it, and allow access. A `Messages` tab appears, and the log says `invalid-input-response`. If it says `invalid-input-secret`, the secret key is wrong.
+5. **Deploy > New deployment > Web app**. Execute as: **Me**. Who has access: **Anyone**. This opens the form's address, not the sheet.
+6. Copy the address that ends in `/exec` into `CONTACT.endpoint` in `src/data/portfolio.ts`.
 
 After changing the script: **Deploy > Manage deployments > Edit > New version**. The address stays the same.
 
-Limits: 3 messages an hour from one sender, 20 an hour and 60 a day in total. Google does not give a script the visitor's IP address, so the totals are shared by everyone. If spam ever fills them, add Cloudflare Turnstile.
+Limits: 3 messages an hour from one sender, 20 an hour and 60 a day in total. Google does not give a script the visitor's IP address, so the totals are shared by everyone. Cloudflare Turnstile keeps automated messages from using them up.
